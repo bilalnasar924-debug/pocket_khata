@@ -11,15 +11,16 @@ class RepaymentModel {
     required this.date,
     this.description,
   });
-  Map<String,dynamic> toMap(){
-    return{
-      'udhaar_id' : udhaarId,
-      'amount' : amount,
-      'date' : date,
-      'description' : description,
+  Map<String, dynamic> toMap() {
+    return {
+      'udhaar_id': udhaarId,
+      'amount': amount,
+      'date': date,
+      'description': description,
     };
   }
-  factory RepaymentModel.fromMap(Map<String, dynamic> map){
+
+  factory RepaymentModel.fromMap(Map<String, dynamic> map) {
     return RepaymentModel(
       id: map['id'],
       udhaarId: map['udhaar_id'],

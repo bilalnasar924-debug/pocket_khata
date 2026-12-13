@@ -16,17 +16,18 @@ class UdhaarModel {
     this.isSettled = false,
   });
 
-  Map<String,dynamic> toMap(){
-    return{
-      'person_name' : personName,
-      'type' : type,
-      'amount' : amount,
-      'date' : date,
-      'description' : description,
-      'is_settled' : isSettled ? 1 : 0,
+  Map<String, dynamic> toMap() {
+    return {
+      'person_name': personName,
+      'type': type,
+      'amount': amount,
+      'date': date,
+      'description': description,
+      'is_settled': isSettled ? 1 : 0,
     };
   }
-  factory UdhaarModel.fromMap(Map<String, dynamic> map){
+
+  factory UdhaarModel.fromMap(Map<String, dynamic> map) {
     return UdhaarModel(
       id: map['id'],
       personName: map['person_name'],

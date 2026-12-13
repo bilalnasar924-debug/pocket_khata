@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:pocket_khata/database/database_helper.dart';
 import 'package:pocket_khata/models/category_model.dart';
@@ -48,6 +47,7 @@ class CategoryProvider extends ChangeNotifier {
       rethrow;
     }
   }
+
   Future<void> deleteCategory(int id) async {
     try {
       await _db.deleteCategory(id);
@@ -58,6 +58,7 @@ class CategoryProvider extends ChangeNotifier {
       rethrow;
     }
   }
+
   void clearError() {
     _errorMessage = null;
     notifyListeners();

@@ -2,79 +2,76 @@ import 'package:flutter/foundation.dart';
 import 'package:pocket_khata/database/database_helper.dart';
 import 'package:pocket_khata/models/settings_model.dart';
 
-class SettingsProvider  extends ChangeNotifier{
+class SettingsProvider extends ChangeNotifier {
+  final DatabaseHelper _db = DatabaseHelper.instance;
 
- final DatabaseHelper _db = DatabaseHelper.instance;
+  SettingsModel? _settings;
+  bool _isLoading = false;
+  String? _errorMessage;
 
- SettingsModel? _settings;
- bool _isLoading = false;
- String? _errorMessage;
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
 
- bool get isLoading => _isLoading;
- String? get errorMessage => _errorMessage;
+  SettingsModel? get settings => _settings;
 
- SettingsModel? get settings => _settings;
+  Future<void> loadSettings() async {
+    _isLoading = true;
+    notifyListeners();
 
- Future<void> loadSettings() async {
-   _isLoading = true;
-   notifyListeners();
-
-   try {
-     _settings = await _db.getSettings();
-     _errorMessage = null;
-   } catch (e) {
-     _errorMessage = 'Failed to load settings: $e';
-   } finally {
-     _isLoading = false;
-     notifyListeners();
-   }
-   }
-
- Future<void> updateOpeningBalance(int amount) async {
-  if (_settings == null) return;
-
-  if (amount < 0) {
-  throw ArgumentError('Opening balance cannot be negative');
+    try {
+      _settings = await _db.getSettings();
+      _errorMessage = null;
+    } catch (e) {
+      _errorMessage = 'Failed to load settings: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
-  final updatedSettings = SettingsModel(
-    id: _settings!.id,
-    openingBalance: amount,
-    currency: _settings!.currency,
-  );
+  Future<void> updateOpeningBalance(int amount) async {
+    if (_settings == null) return;
 
-  await updateSettings(updatedSettings);
- }
+    if (amount < 0) {
+      throw ArgumentError('Opening balance cannot be negative');
+    }
 
- Future<void> updateCurrency(String currency) async {
-  if (_settings == null) return;
+    final updatedSettings = SettingsModel(
+      id: _settings!.id,
+      openingBalance: amount,
+      currency: _settings!.currency,
+    );
 
-  final updatedSettings = SettingsModel(
-    id: _settings!.id,
-    openingBalance: _settings!.openingBalance,
-    currency: currency,
-  );
+    await updateSettings(updatedSettings);
+  }
 
-  await updateSettings(updatedSettings);
- }
+  Future<void> updateCurrency(String currency) async {
+    if (_settings == null) return;
 
- Future<void> resetSettings() async {
-  if (_settings == null) return;
+    final updatedSettings = SettingsModel(
+      id: _settings!.id,
+      openingBalance: _settings!.openingBalance,
+      currency: currency,
+    );
 
-  final defaultSettings = SettingsModel(
-    id: 1,
-    openingBalance: 0,
-    currency: 'PKR',
-  );
+    await updateSettings(updatedSettings);
+  }
 
-  await updateSettings(defaultSettings);
-}
+  Future<void> resetSettings() async {
+    if (_settings == null) return;
 
- Future<void> updateSettings(SettingsModel updatedSettings) async {
-  await _db.updateSettings(updatedSettings);
-  _settings = updatedSettings;
-  notifyListeners();
+    final defaultSettings = SettingsModel(
+      id: 1,
+      openingBalance: 0,
+      currency: 'PKR',
+    );
 
+    await updateSettings(defaultSettings);
+  }
 
-   }
+  Future<void> updateSettings(SettingsModel updatedSettings) async {
+    await _db.updateSettings(updatedSettings);
+    _settings = updatedSettings;
+    notifyListeners();
+  }
 }

@@ -13,17 +13,17 @@ class TransactionModel {
     this.description,
     required this.date,
   });
-  Map<String,dynamic> toMap(){
-    return{
-      'type' : type,
-      'category_id' : categoryId,
-      'amount' : amount,
-      'description' : description,
-      'date' : date,
+  Map<String, dynamic> toMap() {
+    return {
+      'type': type,
+      'category_id': categoryId,
+      'amount': amount,
+      'description': description,
+      'date': date,
     };
   }
 
-  factory TransactionModel.fromMap(Map<String, dynamic> map){
+  factory TransactionModel.fromMap(Map<String, dynamic> map) {
     return TransactionModel(
       id: map['id'],
       type: map['type'],

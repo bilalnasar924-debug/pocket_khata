@@ -4,17 +4,11 @@ class CategoryModel {
   final String type;
   CategoryModel({this.id, required this.name, required this.type});
 
-  Map<String,dynamic> toMap(){
-    return{
-      'name' : name,
-      'type' : type,
-    };
+  Map<String, dynamic> toMap() {
+    return {'name': name, 'type': type};
   }
-  factory CategoryModel.fromMap(Map<String, dynamic> map){
-    return CategoryModel(
-      id: map['id'],
-      name: map['name'],
-      type: map['type'],
-    );
+
+  factory CategoryModel.fromMap(Map<String, dynamic> map) {
+    return CategoryModel(id: map['id'], name: map['name'], type: map['type']);
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pocket_khata/database/database_helper.dart';
 import 'package:pocket_khata/models/udhaar_model.dart';
 
-class UdhaarProvider extends ChangeNotifier{
+class UdhaarProvider extends ChangeNotifier {
   final DatabaseHelper _db = DatabaseHelper.instance;
   List<UdhaarModel> _udhaarList = [];
   List<UdhaarModel> get udhaarList => _udhaarList;
@@ -11,13 +11,12 @@ class UdhaarProvider extends ChangeNotifier{
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
 
-  Future<void> loadUdhaar({String? type}) async{
-    
+  Future<void> loadUdhaar({String? type}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
     try {
-       await _fetchUdhaar(type: type);
+      await _fetchUdhaar(type: type);
     } catch (e) {
       _errorMessage = 'Failed to load udhaar list: $e';
       rethrow;
@@ -25,8 +24,8 @@ class UdhaarProvider extends ChangeNotifier{
       _isLoading = false;
       notifyListeners();
     }
-
   }
+
   Future<void> addUdhaar(UdhaarModel udhaar) async {
     _isLoading = true;
     _errorMessage = null;
@@ -60,10 +59,11 @@ class UdhaarProvider extends ChangeNotifier{
   }
 
   Future<void> _fetchUdhaar({String? type}) async {
-  _udhaarList = await _db.getUdhaars(type: type);
- }
- void clearError() {
-  _errorMessage = null;
-  notifyListeners();
-}
+    _udhaarList = await _db.getUdhaars(type: type);
+  }
+
+  void clearError() {
+    _errorMessage = null;
+    notifyListeners();
+  }
 }

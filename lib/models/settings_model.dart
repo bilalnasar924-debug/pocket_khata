@@ -7,13 +7,11 @@ class SettingsModel {
     required this.openingBalance,
     required this.currency,
   });
-  Map<String,dynamic> toMap(){
-    return{
-      'opening_balance' : openingBalance,
-      'currency' : currency,
-    };
+  Map<String, dynamic> toMap() {
+    return {'opening_balance': openingBalance, 'currency': currency};
   }
-  factory SettingsModel.fromMap(Map<String, dynamic> map){
+
+  factory SettingsModel.fromMap(Map<String, dynamic> map) {
     return SettingsModel(
       id: map['id'],
       openingBalance: map['opening_balance'],
