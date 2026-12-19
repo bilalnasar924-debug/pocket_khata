@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:pocket_khata/core/constants/app_color.dart';
 import 'package:pocket_khata/screens/settings/settings_screen.dart';
 import 'package:pocket_khata/screens/transactions/transaction_screen.dart';
+import 'package:pocket_khata/screens/udhaar/udhaar_screen.dart';
 import 'package:provider/provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -24,7 +25,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<Widget> _screens = const [
     DashboardTab(),
     TransactionsScreen(),
-    UdhaarTab(),
+    UdhaarScreen(),
     SettingsScreen()
   ];
 
