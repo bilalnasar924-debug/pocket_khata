@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:pocket_khata/core/constants/app_color.dart';
+import 'package:pocket_khata/screens/settings/settings_screen.dart';
 import 'package:pocket_khata/screens/transactions/transaction_screen.dart';
 import 'package:provider/provider.dart';
 import '../../providers/dashboard_provider.dart';
@@ -24,7 +25,7 @@ class _HomeScreenState extends State<HomeScreen> {
     DashboardTab(),
     TransactionsScreen(),
     UdhaarTab(),
-    SettingsTab(),
+    SettingsScreen()
   ];
 
   void _onItemTapped(int index) {

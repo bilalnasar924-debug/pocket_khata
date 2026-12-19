@@ -9,7 +9,12 @@ import 'package:pocket_khata/providers/transaction_provider.dart';
 import 'package:provider/provider.dart';
 
 class AddTransactionScreen extends StatefulWidget {
-  const AddTransactionScreen({super.key});
+  final TransactionModel? transaction;
+
+  const AddTransactionScreen({
+    super.key,
+    this.transaction,
+  });
 
   @override
   State<AddTransactionScreen> createState() =>
@@ -37,6 +42,24 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
     return '$year-$month-$day';
   }
+@override
+void initState() {
+  super.initState();
+
+  final transaction = widget.transaction;
+
+  if (transaction != null) {
+    _type = transaction.type;
+    _selectedCategoryId = transaction.categoryId;
+    _date = transaction.date;
+
+    _amountController.text =
+        (transaction.amount / 100).toStringAsFixed(2);
+
+    _descriptionController.text =
+        transaction.description ?? '';
+  }
+}
 
   @override
   void dispose() {
@@ -44,18 +67,19 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     _descriptionController.dispose();
     super.dispose();
   }
-
-  // Convert rupees into paisa without floating-point calculations.
   int _convertToPaisa(String value) {
-    final parts = value.trim().split('.');
+  final parts = value.trim().split('.');
 
-    final rupees = int.parse(parts[0]);
-    final paisa = parts.length > 1
-        ? int.parse(parts[1].padRight(2, '0'))
-        : 0;
+  final rupees = parts[0].isEmpty
+      ? 0
+      : int.parse(parts[0]);
 
-    return rupees * 100 + paisa;
-  }
+  final paisa = parts.length > 1
+      ? int.parse(parts[1].padRight(2, '0'))
+      : 0;
+
+  return rupees * 100 + paisa;
+}
 
   Future<void> _selectDate() async {
     final selected = await showDatePicker(
@@ -72,64 +96,77 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
   }
 
-  Future<void> _saveTransaction() async {
-    if (!_formKey.currentState!.validate()) return;
+  
+Future<void> _saveTransaction() async {
+  if (!_formKey.currentState!.validate()) return;
 
-    if (_selectedCategoryId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select a category'),
-        ),
-      );
-      return;
+  if (_selectedCategoryId == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Please select a category'),
+      ),
+    );
+    return;
+  }
+
+  setState(() {
+    _isSaving = true;
+  });
+
+  final isEditing = widget.transaction != null;
+
+  try {
+    final transaction = TransactionModel(
+      id: widget.transaction?.id,
+      type: _type,
+      categoryId: _selectedCategoryId!,
+      amount: _convertToPaisa(_amountController.text),
+      description: _descriptionController.text.trim().isEmpty
+          ? null
+          : _descriptionController.text.trim(),
+      date: _date,
+    );
+
+    final provider = context.read<TransactionProvider>();
+
+    if (isEditing) {
+      await provider.updateTransaction(transaction);
+    } else {
+      await provider.addTransaction(transaction);
     }
 
-    setState(() {
-      _isSaving = true;
-    });
+    if (!mounted) return;
 
-    try {
-      final transaction = TransactionModel(
-        type: _type,
-        categoryId: _selectedCategoryId!,
-        amount: _convertToPaisa(_amountController.text),
-        description: _descriptionController.text.trim().isEmpty
-            ? null
-            : _descriptionController.text.trim(),
-        date: _date,
-      );
-
-      await context
-          .read<TransactionProvider>()
-          .addTransaction(transaction);
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Transaction added successfully'),
-          backgroundColor: AppColors.income,
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isEditing
+              ? 'Transaction updated successfully'
+              : 'Transaction added successfully',
         ),
-      );
+        backgroundColor: AppColors.income,
+      ),
+    );
 
-      Navigator.pop(context, true);
-    } catch (e) {
-      if (!mounted) return;
+    Navigator.pop(context, true);
+  } catch (e) {
+    if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to save transaction: $e'),
-          backgroundColor: AppColors.expense,
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSaving = false;
-        });
-      }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Failed to save transaction: $e'),
+        backgroundColor: AppColors.expense,
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        _isSaving = false;
+      });
     }
   }
+}
+
 
   @override
   Widget build(BuildContext context) {
@@ -151,8 +188,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text(
-          'Add Transaction',
+        title:  Text( widget.transaction == null ? "Add Transaction" : "Edit Transaction",
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
@@ -254,7 +290,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
                       const SizedBox(height: 25),
 
-                      // Category
                       const Text(
                         'Category',
                         style: TextStyle(
@@ -295,7 +330,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
                       const SizedBox(height: 25),
 
-                      // Date
+                 
                       const Text(
                         'Date',
                         style: TextStyle(
@@ -339,7 +374,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
                       const SizedBox(height: 25),
 
-                      // Description
                       const Text(
                         'Description (Optional)',
                         style: TextStyle(
@@ -362,8 +396,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       ),
 
                       const SizedBox(height: 35),
-
-                      // Save button
                       SizedBox(
                         width: double.infinity,
                         height: 52,
@@ -386,9 +418,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text(
-                                  'Save Transaction',
-                                  style: TextStyle(
+                              : Text( widget.transaction == null ? "Add Transaction" : "Update Transaction",
+                                  style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                   ),
