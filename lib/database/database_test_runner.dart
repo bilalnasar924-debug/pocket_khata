@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:pocket_khata/database/database_helper.dart';
 import 'package:pocket_khata/models/category_model.dart';
 import 'package:pocket_khata/models/repayment_model.dart';
@@ -12,11 +13,11 @@ class DatabaseTestRunner {
     if (!condition) {
       throw Exception('TEST FAILED: $message');
     }
-    print('PASS: $message');
+    debugPrint('PASS: $message');
   }
 
   static Future<void> runAllTests() async {
-    print('\n========== DATABASE TESTS STARTED ==========\n');
+    debugPrint('\n========== DATABASE TESTS STARTED ==========\n');
 
     try {
       await testSettings();
@@ -24,26 +25,24 @@ class DatabaseTestRunner {
       await testTransactions();
       await testUdhaarAndRepayments();
 
-      print('\n========== ALL DATABASE TESTS PASSED ==========\n');
+      debugPrint('\n========== ALL DATABASE TESTS PASSED ==========\n');
     } catch (e) {
-      print('\n========== DATABASE TEST FAILED ==========');
-      print(e);
+      debugPrint('\n========== DATABASE TEST FAILED ==========');
+      debugPrint(e.toString());
     }
   }
 
   // 1. SETTINGS TESTS
   static Future<void> testSettings() async {
-    print('\n--- SETTINGS TESTS ---');
+    debugPrint('\n--- SETTINGS TESTS ---');
 
     final original = await db.getSettings();
 
     try {
-      // Retrieve settings
       final settings = await db.getSettings();
 
       check(settings.id == 1, 'Retrieve settings with ID 1');
 
-      // Update settings
       final updatedSettings = SettingsModel(
         id: 1,
         openingBalance: 1000000,
@@ -54,32 +53,27 @@ class DatabaseTestRunner {
 
       check(rowsUpdated == 1, 'Update existing settings');
 
-      // Verify update
       final result = await db.getSettings();
 
       check(result.openingBalance == 1000000, 'Verify opening balance update');
-
       check(result.currency == 'PKR', 'Verify currency');
     } finally {
-      // Restore original settings
       await db.updateSettings(original);
     }
 
-    print('Settings tests completed.');
+    debugPrint('Settings tests completed.');
   }
 
   // 2. CATEGORY TESTS
   static Future<void> testCategories() async {
-    print('\n--- CATEGORY TESTS ---');
+    debugPrint('\n--- CATEGORY TESTS ---');
 
-    // Insert category
     final category = CategoryModel(name: 'Test Category', type: 'expense');
 
     final categoryId = await db.insertCategory(category);
 
     check(categoryId > 0, 'Insert category');
 
-    // Retrieve categories
     final categories = await db.getCategories(type: 'expense');
 
     check(
@@ -87,7 +81,6 @@ class DatabaseTestRunner {
       'Retrieve inserted category',
     );
 
-    // Update category
     final updatedCategory = CategoryModel(
       id: categoryId,
       name: 'Updated Test Category',
@@ -107,7 +100,6 @@ class DatabaseTestRunner {
       'Verify category update',
     );
 
-    // Soft delete
     final deletedRows = await db.deleteCategory(categoryId);
 
     check(deletedRows == 1, 'Soft delete category');
@@ -119,19 +111,17 @@ class DatabaseTestRunner {
       'Deleted category excluded from category list',
     );
 
-    print('Category tests completed.');
+    debugPrint('Category tests completed.');
   }
 
   // 3. TRANSACTION TESTS
   static Future<void> testTransactions() async {
-    print('\n--- TRANSACTION TESTS ---');
+    debugPrint('\n--- TRANSACTION TESTS ---');
 
-    // Create a category for this transaction
     final categoryId = await db.insertCategory(
       CategoryModel(name: 'Transaction Test Category', type: 'expense'),
     );
 
-    // Insert transaction
     final transaction = TransactionModel(
       type: 'expense',
       categoryId: categoryId,
@@ -144,7 +134,6 @@ class DatabaseTestRunner {
 
     check(transactionId > 0, 'Insert transaction');
 
-    // Retrieve by type and category
     final transactions = await db.getTransactions(
       type: 'expense',
       categoryId: categoryId,
@@ -155,7 +144,6 @@ class DatabaseTestRunner {
       'Retrieve transaction using filters',
     );
 
-    // Update transaction
     final updatedTransaction = TransactionModel(
       id: transactionId,
       type: 'expense',
@@ -180,7 +168,6 @@ class DatabaseTestRunner {
       'Verify transaction update',
     );
 
-    // Delete transaction
     final deletedRows = await db.deleteTransaction(transactionId);
 
     check(deletedRows == 1, 'Delete transaction');
@@ -194,17 +181,15 @@ class DatabaseTestRunner {
       'Verify transaction deletion',
     );
 
-    // Clean up test category
     await db.deleteCategory(categoryId);
 
-    print('Transaction tests completed.');
+    debugPrint('Transaction tests completed.');
   }
 
   // 4. UDHAAR AND REPAYMENT TESTS
   static Future<void> testUdhaarAndRepayments() async {
-    print('\n--- UDHAAR AND REPAYMENT TESTS ---');
+    debugPrint('\n--- UDHAAR AND REPAYMENT TESTS ---');
 
-    // Insert Udhaar
     final udhaar = UdhaarModel(
       personName: 'Test Person',
       type: 'lent',
@@ -217,7 +202,6 @@ class DatabaseTestRunner {
 
     check(udhaarId > 0, 'Insert Udhaar');
 
-    // Retrieve Udhaar by ID
     final retrievedUdhaar = await db.getUdhaarById(udhaarId);
 
     check(
@@ -225,12 +209,10 @@ class DatabaseTestRunner {
       'Retrieve Udhaar by ID',
     );
 
-    // Retrieve Udhaar by type
     final udhaars = await db.getUdhaars(type: 'lent');
 
     check(udhaars.any((e) => e.id == udhaarId), 'Retrieve Udhaar by type');
 
-    // Update Udhaar
     final updatedUdhaar = UdhaarModel(
       id: udhaarId,
       personName: 'Updated Test Person',
@@ -261,17 +243,14 @@ class DatabaseTestRunner {
       'Calculate remaining Udhaar after partial repayment',
     );
 
-    // Check total repayments
     final totalAfterFirst = await db.getTotalRepayments(udhaarId);
 
     check(totalAfterFirst == 200000, 'Calculate total repayments');
 
-    // Check repayment history
     final repaymentHistory = await db.getRepaymentsByUdhaarId(udhaarId);
 
     check(repaymentHistory.length == 1, 'Retrieve repayment history');
 
-    // Check whether another repayment can be added
     final canRepay = await db.canAddRepayment(udhaarId, 300000);
 
     check(canRepay, 'Allow valid repayment amount');
@@ -290,7 +269,6 @@ class DatabaseTestRunner {
 
     check(remainingAfterFull == 0, 'Remaining Udhaar becomes zero');
 
-    // Verify settled status
     final settledUdhaar = await db.getUdhaarById(udhaarId);
 
     check(
@@ -298,7 +276,6 @@ class DatabaseTestRunner {
       'Mark Udhaar as settled',
     );
 
-    // Verify repayment history
     final allRepayments = await db.getRepaymentsByUdhaarId(udhaarId);
 
     check(allRepayments.length == 2, 'Store both repayments in history');
@@ -340,6 +317,6 @@ class DatabaseTestRunner {
 
     check(rejectedRepayments.isEmpty, 'Do not insert rejected repayment');
 
-    print('Udhaar and repayment tests completed.');
+    debugPrint('Udhaar and repayment tests completed.');
   }
 }

@@ -1,10 +1,11 @@
-
 import 'package:flutter/material.dart';
 import 'package:pocket_khata/core/constants/app_color.dart';
+import 'package:pocket_khata/screens/reports/reports_screen.dart';
 import 'package:pocket_khata/screens/settings/settings_screen.dart';
 import 'package:pocket_khata/screens/transactions/transaction_screen.dart';
 import 'package:pocket_khata/screens/udhaar/udhaar_screen.dart';
 import 'package:provider/provider.dart';
+
 import '../../providers/dashboard_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/dashboard/balance_card.dart';
@@ -26,7 +27,8 @@ class _HomeScreenState extends State<HomeScreen> {
     DashboardTab(),
     TransactionsScreen(),
     UdhaarScreen(),
-    SettingsScreen()
+    ReportsScreen(),
+    SettingsScreen(),
   ];
 
   void _onItemTapped(int index) {
@@ -38,13 +40,19 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _screens,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: _screens),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: _onItemTapped,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((states) {
+          return TextStyle(
+            fontSize: 10,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w400,
+          );
+        }),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
@@ -60,6 +68,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.people_outline),
             selectedIcon: Icon(Icons.people),
             label: 'Udhaar',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bar_chart_outlined),
+            selectedIcon: Icon(Icons.bar_chart),
+            label: 'Reports',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),
@@ -88,9 +101,7 @@ class DashboardTab extends StatelessWidget {
     final currency = settingsProvider.settings?.currency ?? 'PKR';
 
     if (dashboardProvider.isLoading && dashboard == null) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (dashboardProvider.errorMessage != null && dashboard == null) {
@@ -108,10 +119,7 @@ class DashboardTab extends StatelessWidget {
               const SizedBox(height: 12),
               const Text(
                 'Unable to load dashboard',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 12),
               ElevatedButton(
@@ -127,9 +135,7 @@ class DashboardTab extends StatelessWidget {
     }
 
     if (dashboard == null) {
-      return const Center(
-        child: Text('No dashboard data available'),
-      );
+      return const Center(child: Text('No dashboard data available'));
     }
 
     return RefreshIndicator(
@@ -156,23 +162,17 @@ class DashboardTab extends StatelessWidget {
 
             const Text(
               'Your personal finance overview',
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
 
             const SizedBox(height: 25),
 
             // Balance card
-            BalanceCard(
-              balance: dashboard.currentBalance,
-              currency: currency,
-            ),
+            BalanceCard(balance: dashboard.currentBalance, currency: currency),
 
             const SizedBox(height: 25),
 
-            // Income and expense heading
+            // Financial Summary
             const Text(
               'Financial Summary',
               style: TextStyle(
@@ -184,7 +184,7 @@ class DashboardTab extends StatelessWidget {
 
             const SizedBox(height: 15),
 
-            // Income and expense cards
+            // Income and Expense Cards
             Row(
               children: [
                 Expanded(
@@ -213,7 +213,7 @@ class DashboardTab extends StatelessWidget {
 
             const SizedBox(height: 25),
 
-            // Quick actions
+            // Quick Actions
             const Text(
               'Quick Actions',
               style: TextStyle(
@@ -233,8 +233,9 @@ class DashboardTab extends StatelessWidget {
                     icon: Icons.add_circle_outline,
                     color: AppColors.primary,
                     onTap: () {
-                      context.findAncestorStateOfType<
-                          _HomeScreenState>()?._onItemTapped(1);
+                      context
+                          .findAncestorStateOfType<_HomeScreenState>()
+                          ?._onItemTapped(1);
                     },
                   ),
                 ),
@@ -245,8 +246,9 @@ class DashboardTab extends StatelessWidget {
                     icon: Icons.people_outline,
                     color: AppColors.warning,
                     onTap: () {
-                      context.findAncestorStateOfType<
-                          _HomeScreenState>()?._onItemTapped(2);
+                      context
+                          .findAncestorStateOfType<_HomeScreenState>()
+                          ?._onItemTapped(2);
                     },
                   ),
                 ),
@@ -255,7 +257,7 @@ class DashboardTab extends StatelessWidget {
 
             const SizedBox(height: 25),
 
-            // Recent transactions heading
+            // Recent Transactions Heading
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -269,8 +271,9 @@ class DashboardTab extends StatelessWidget {
                 ),
                 TextButton(
                   onPressed: () {
-                    context.findAncestorStateOfType<
-                        _HomeScreenState>()?._onItemTapped(1);
+                    context
+                        .findAncestorStateOfType<_HomeScreenState>()
+                        ?._onItemTapped(1);
                   },
                   child: const Text('See All'),
                 ),
@@ -279,7 +282,7 @@ class DashboardTab extends StatelessWidget {
 
             const SizedBox(height: 10),
 
-            // Recent transaction list
+            // Recent Transaction List
             if (dashboard.recentTransactions.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 25),
@@ -304,9 +307,7 @@ class DashboardTab extends StatelessWidget {
                     date: transaction.date,
                     amount: transaction.amount,
                     currency: currency,
-                    icon: isIncome
-                        ? Icons.arrow_downward
-                        : Icons.arrow_upward,
+                    icon: isIncome ? Icons.arrow_downward : Icons.arrow_upward,
                     isIncome: isIncome,
                   ),
                 );
@@ -316,33 +317,6 @@ class DashboardTab extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-// --------------------------------------------------
-// TEMPORARY TAB PLACEHOLDERS
-// Replace these with your actual screens when ready.
-// --------------------------------------------------
-
-class UdhaarTab extends StatelessWidget {
-  const UdhaarTab({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Udhaar Screen'),
-    );
-  }
-}
-
-class SettingsTab extends StatelessWidget {
-  const SettingsTab({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Settings Screen'),
     );
   }
 }

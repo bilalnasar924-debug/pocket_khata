@@ -1,5 +1,3 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:pocket_khata/core/constants/app_color.dart';
 import 'package:pocket_khata/models/transaction_model.dart';
@@ -11,24 +9,18 @@ import 'package:provider/provider.dart';
 class AddTransactionScreen extends StatefulWidget {
   final TransactionModel? transaction;
 
-  const AddTransactionScreen({
-    super.key,
-    this.transaction,
-  });
+  const AddTransactionScreen({super.key, this.transaction});
 
   @override
-  State<AddTransactionScreen> createState() =>
-      _AddTransactionScreenState();
+  State<AddTransactionScreen> createState() => _AddTransactionScreenState();
 }
 
 class _AddTransactionScreenState extends State<AddTransactionScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _amountController =
-      TextEditingController();
+  final TextEditingController _amountController = TextEditingController();
 
-  final TextEditingController _descriptionController =
-      TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
 
   String _type = 'expense';
   String _date = _formatDate(DateTime.now());
@@ -42,24 +34,23 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
     return '$year-$month-$day';
   }
-@override
-void initState() {
-  super.initState();
 
-  final transaction = widget.transaction;
+  @override
+  void initState() {
+    super.initState();
 
-  if (transaction != null) {
-    _type = transaction.type;
-    _selectedCategoryId = transaction.categoryId;
-    _date = transaction.date;
+    final transaction = widget.transaction;
 
-    _amountController.text =
-        (transaction.amount / 100).toStringAsFixed(2);
+    if (transaction != null) {
+      _type = transaction.type;
+      _selectedCategoryId = transaction.categoryId;
+      _date = transaction.date;
 
-    _descriptionController.text =
-        transaction.description ?? '';
+      _amountController.text = (transaction.amount / 100).toStringAsFixed(2);
+
+      _descriptionController.text = transaction.description ?? '';
+    }
   }
-}
 
   @override
   void dispose() {
@@ -67,19 +58,16 @@ void initState() {
     _descriptionController.dispose();
     super.dispose();
   }
+
   int _convertToPaisa(String value) {
-  final parts = value.trim().split('.');
+    final parts = value.trim().split('.');
 
-  final rupees = parts[0].isEmpty
-      ? 0
-      : int.parse(parts[0]);
+    final rupees = parts[0].isEmpty ? 0 : int.parse(parts[0]);
 
-  final paisa = parts.length > 1
-      ? int.parse(parts[1].padRight(2, '0'))
-      : 0;
+    final paisa = parts.length > 1 ? int.parse(parts[1].padRight(2, '0')) : 0;
 
-  return rupees * 100 + paisa;
-}
+    return rupees * 100 + paisa;
+  }
 
   Future<void> _selectDate() async {
     final selected = await showDatePicker(
@@ -96,77 +84,73 @@ void initState() {
     }
   }
 
-  
-Future<void> _saveTransaction() async {
-  if (!_formKey.currentState!.validate()) return;
+  Future<void> _saveTransaction() async {
+    if (!_formKey.currentState!.validate()) return;
 
-  if (_selectedCategoryId == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Please select a category'),
-      ),
-    );
-    return;
-  }
-
-  setState(() {
-    _isSaving = true;
-  });
-
-  final isEditing = widget.transaction != null;
-
-  try {
-    final transaction = TransactionModel(
-      id: widget.transaction?.id,
-      type: _type,
-      categoryId: _selectedCategoryId!,
-      amount: _convertToPaisa(_amountController.text),
-      description: _descriptionController.text.trim().isEmpty
-          ? null
-          : _descriptionController.text.trim(),
-      date: _date,
-    );
-
-    final provider = context.read<TransactionProvider>();
-
-    if (isEditing) {
-      await provider.updateTransaction(transaction);
-    } else {
-      await provider.addTransaction(transaction);
+    if (_selectedCategoryId == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select a category')));
+      return;
     }
 
-    if (!mounted) return;
+    setState(() {
+      _isSaving = true;
+    });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isEditing
-              ? 'Transaction updated successfully'
-              : 'Transaction added successfully',
+    final isEditing = widget.transaction != null;
+
+    try {
+      final transaction = TransactionModel(
+        id: widget.transaction?.id,
+        type: _type,
+        categoryId: _selectedCategoryId!,
+        amount: _convertToPaisa(_amountController.text),
+        description: _descriptionController.text.trim().isEmpty
+            ? null
+            : _descriptionController.text.trim(),
+        date: _date,
+      );
+
+      final provider = context.read<TransactionProvider>();
+
+      if (isEditing) {
+        await provider.updateTransaction(transaction);
+      } else {
+        await provider.addTransaction(transaction);
+      }
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isEditing
+                ? 'Transaction updated successfully'
+                : 'Transaction added successfully',
+          ),
+          backgroundColor: AppColors.income,
         ),
-        backgroundColor: AppColors.income,
-      ),
-    );
+      );
 
-    Navigator.pop(context, true);
-  } catch (e) {
-    if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Failed to save transaction: $e'),
-        backgroundColor: AppColors.expense,
-      ),
-    );
-  } finally {
-    if (mounted) {
-      setState(() {
-        _isSaving = false;
-      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to save transaction: $e'),
+          backgroundColor: AppColors.expense,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
     }
   }
-}
-
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +163,6 @@ Future<void> _saveTransaction() async {
         .where((category) => category.type == _type)
         .toList();
 
-   
     if (_selectedCategoryId != null &&
         !categories.any((c) => c.id == _selectedCategoryId)) {
       _selectedCategoryId = null;
@@ -188,15 +171,14 @@ Future<void> _saveTransaction() async {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title:  Text( widget.transaction == null ? "Add Transaction" : "Edit Transaction",
+        title: Text(
+          widget.transaction == null ? "Add Transaction" : "Edit Transaction",
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: SafeArea(
         child: categoryProvider.isLoading
-            ? const Center(
-                child: CircularProgressIndicator(),
-              )
+            ? const Center(child: CircularProgressIndicator())
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: Form(
@@ -252,8 +234,7 @@ Future<void> _saveTransaction() async {
 
                       TextFormField(
                         controller: _amountController,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(
+                        keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
                         decoration: InputDecoration(
@@ -270,7 +251,8 @@ Future<void> _saveTransaction() async {
 
                           final amount = double.tryParse(value.trim());
 
-                          if (amount == null || !amount.isFinite ||
+                          if (amount == null ||
+                              !amount.isFinite ||
                               amount <= 0) {
                             return 'Enter a valid amount';
                           }
@@ -301,7 +283,7 @@ Future<void> _saveTransaction() async {
                       const SizedBox(height: 10),
 
                       DropdownButtonFormField<int>(
-                        value: _selectedCategoryId,
+                        initialValue: _selectedCategoryId,
                         isExpanded: true,
                         decoration: InputDecoration(
                           hintText: 'Select category',
@@ -330,7 +312,6 @@ Future<void> _saveTransaction() async {
 
                       const SizedBox(height: 25),
 
-                 
                       const Text(
                         'Date',
                         style: TextStyle(
@@ -349,9 +330,7 @@ Future<void> _saveTransaction() async {
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            border: Border.all(
-                              color: AppColors.border,
-                            ),
+                            border: Border.all(color: AppColors.border),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
@@ -400,8 +379,7 @@ Future<void> _saveTransaction() async {
                         width: double.infinity,
                         height: 52,
                         child: ElevatedButton(
-                          onPressed:
-                              _isSaving ? null : _saveTransaction,
+                          onPressed: _isSaving ? null : _saveTransaction,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
@@ -418,7 +396,10 @@ Future<void> _saveTransaction() async {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : Text( widget.transaction == null ? "Add Transaction" : "Update Transaction",
+                              : Text(
+                                  widget.transaction == null
+                                      ? "Add Transaction"
+                                      : "Update Transaction",
                                   style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
@@ -468,10 +449,7 @@ Future<void> _saveTransaction() async {
             const SizedBox(height: 6),
             Text(
               title,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: color, fontWeight: FontWeight.w600),
             ),
           ],
         ),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:pocket_khata/models/udhaar_model.dart';
 import 'package:pocket_khata/providers/udhaar_provider.dart';
@@ -16,6 +15,7 @@ class UdhaarScreen extends StatefulWidget {
 
 class _UdhaarScreenState extends State<UdhaarScreen> {
   String _selectedFilter = 'all';
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -23,7 +23,6 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-
       context.read<UdhaarProvider>().loadUdhaar();
     });
   }
@@ -35,6 +34,7 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
   String _formatDate(String date) {
     try {
       final parsedDate = DateTime.parse(date);
+
       return '${parsedDate.day.toString().padLeft(2, '0')}/'
           '${parsedDate.month.toString().padLeft(2, '0')}/'
           '${parsedDate.year}';
@@ -46,12 +46,22 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
   Future<void> _addUdhaar() async {
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AddUdhaarScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AddUdhaarScreen()),
     );
 
     if (result == true && mounted) {
+      await context.read<UdhaarProvider>().loadUdhaar();
+    }
+  }
+
+  Future<void> _openDetails(UdhaarModel udhaar) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => UdhaarDetailsScreen(udhaar: udhaar)),
+    );
+
+    if (mounted) {
+      // Refresh outstanding amounts after repayments or editing.
       await context.read<UdhaarProvider>().loadUdhaar();
     }
   }
@@ -60,6 +70,7 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+
     final currency =
         context.watch<SettingsProvider>().settings?.currency ?? 'PKR';
 
@@ -79,13 +90,10 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
       body: Consumer<UdhaarProvider>(
         builder: (context, provider, child) {
           if (provider.isLoading && provider.udhaarList.isEmpty) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
-          if (provider.errorMessage != null &&
-              provider.udhaarList.isEmpty) {
+          if (provider.errorMessage != null && provider.udhaarList.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -94,10 +102,7 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
                   children: [
                     const Icon(Icons.error_outline, size: 48),
                     const SizedBox(height: 12),
-                    Text(
-                      provider.errorMessage!,
-                      textAlign: TextAlign.center,
-                    ),
+                    Text(provider.errorMessage!, textAlign: TextAlign.center),
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () => provider.loadUdhaar(),
@@ -111,17 +116,23 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
 
           final allUdhaars = provider.udhaarList;
 
-          final totalLent = allUdhaars
-              .where((item) => item.type == 'lent')
-              .fold<int>(0, (sum, item) => sum + item.amount);
+          // These totals use remaining balances after repayments.
+          final totalLent = provider.totalOutstandingLent;
+          final totalBorrowed = provider.totalOutstandingBorrowed;
 
-          final totalBorrowed = allUdhaars
-              .where((item) => item.type == 'borrowed')
-              .fold<int>(0, (sum, item) => sum + item.amount);
-
+          // Apply type filter and name/description search.
           final filteredUdhaars = allUdhaars.where((item) {
-            if (_selectedFilter == 'all') return true;
-            return item.type == _selectedFilter;
+            final matchesType =
+                _selectedFilter == 'all' || item.type == _selectedFilter;
+
+            final query = _searchQuery.trim().toLowerCase();
+
+            final matchesSearch =
+                query.isEmpty ||
+                item.personName.toLowerCase().contains(query) ||
+                (item.description?.toLowerCase().contains(query) ?? false);
+
+            return matchesType && matchesSearch;
           }).toList();
 
           return RefreshIndicator(
@@ -129,12 +140,12 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                // Summary cards
+                // Outstanding summary cards.
                 Row(
                   children: [
                     Expanded(
                       child: _SummaryCard(
-                        title: 'Money Lent',
+                        title: 'Still Owed to You',
                         amount: totalLent,
                         currency: currency,
                         color: Colors.green,
@@ -144,7 +155,7 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _SummaryCard(
-                        title: 'Money Borrowed',
+                        title: 'You Still Owe',
                         amount: totalBorrowed,
                         currency: currency,
                         color: Colors.red,
@@ -165,6 +176,39 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
 
                 const SizedBox(height: 12),
 
+                // Search field.
+                TextField(
+                  onChanged: (value) {
+                    setState(() {
+                      _searchQuery = value;
+                    });
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Search by person name...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _searchQuery = '';
+                              });
+                            },
+                            icon: const Icon(Icons.close),
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Type filters.
                 Wrap(
                   spacing: 8,
                   children: [
@@ -197,12 +241,16 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'No Udhaar records found',
+                          _searchQuery.isNotEmpty
+                              ? 'No matching records found'
+                              : 'No Udhaar records found',
                           style: theme.textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Add money you lent or borrowed.',
+                          _searchQuery.isNotEmpty
+                              ? 'Try another person name.'
+                              : 'Add money you lent or borrowed.',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colors.onSurfaceVariant,
                           ),
@@ -211,26 +259,20 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
                     ),
                   )
                 else
-                 ...filteredUdhaars.map(
-                    (udhaar) => GestureDetector(
-                       onTap: () {
-                       Navigator.push(
-                        context,
-                   MaterialPageRoute(
-                         builder: (_) => UdhaarDetailsScreen(
-                         udhaar: udhaar,
-          ),
-        ),
-      );
-    },
-    child: _UdhaarCard(
-      udhaar: udhaar,
-      currency: currency,
-      formatAmount: _formatAmount,
-      formatDate: _formatDate,
-    ),
-  ),
-),
+                  ...filteredUdhaars.map((udhaar) {
+                    final remaining = provider.remainingAmountFor(udhaar);
+
+                    return GestureDetector(
+                      onTap: () => _openDetails(udhaar),
+                      child: _UdhaarCard(
+                        udhaar: udhaar,
+                        remainingAmount: remaining,
+                        currency: currency,
+                        formatAmount: _formatAmount,
+                        formatDate: _formatDate,
+                      ),
+                    );
+                  }),
 
                 const SizedBox(height: 80),
               ],
@@ -239,11 +281,11 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-      heroTag: 'udhaar_add_fab',
-      onPressed: _addUdhaar,
-      icon: const Icon(Icons.add),
-      label: const Text('Add Udhaar'),
-    )
+        heroTag: 'udhaar_add_fab',
+        onPressed: _addUdhaar,
+        icon: const Icon(Icons.add),
+        label: const Text('Add Udhaar'),
+      ),
     );
   }
 
@@ -260,6 +302,7 @@ class _UdhaarScreenState extends State<UdhaarScreen> {
   }
 }
 
+// SUMMARY CARD
 class _SummaryCard extends StatelessWidget {
   final String title;
   final int amount;
@@ -287,10 +330,7 @@ class _SummaryCard extends StatelessWidget {
           children: [
             Icon(icon, color: color),
             const SizedBox(height: 10),
-            Text(
-              title,
-              style: theme.textTheme.bodySmall,
-            ),
+            Text(title, style: theme.textTheme.bodySmall),
             const SizedBox(height: 6),
             Text(
               '$currency ${(amount / 100).toStringAsFixed(2)}',
@@ -306,14 +346,17 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
+// UDHAAR RECORD CARD
 class _UdhaarCard extends StatelessWidget {
   final UdhaarModel udhaar;
+  final int remainingAmount;
   final String currency;
   final String Function(int) formatAmount;
   final String Function(String) formatDate;
 
   const _UdhaarCard({
     required this.udhaar,
+    required this.remainingAmount,
     required this.currency,
     required this.formatAmount,
     required this.formatDate,
@@ -322,7 +365,9 @@ class _UdhaarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final isLent = udhaar.type == 'lent';
+    final isSettled = remainingAmount <= 0;
 
     final color = isLent ? Colors.green : Colors.red;
     final label = isLent ? 'You Lent' : 'You Borrowed';
@@ -340,7 +385,9 @@ class _UdhaarCard extends StatelessWidget {
                 color: color,
               ),
             ),
+
             const SizedBox(width: 12),
+
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,11 +398,14 @@ class _UdhaarCard extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+
                   const SizedBox(height: 4),
+
                   Text(
                     '$label • ${formatDate(udhaar.date)}',
                     style: theme.textTheme.bodySmall,
                   ),
+
                   if (udhaar.description != null &&
                       udhaar.description!.isNotEmpty) ...[
                     const SizedBox(height: 4),
@@ -366,24 +416,40 @@ class _UdhaarCard extends StatelessWidget {
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
+
                   const SizedBox(height: 6),
+
                   Text(
-                    udhaar.isSettled ? 'Settled' : 'Outstanding',
+                    isSettled ? 'Settled' : 'Outstanding',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: udhaar.isSettled ? Colors.green : Colors.orange,
+                      color: isSettled ? Colors.green : Colors.orange,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
             ),
+
             const SizedBox(width: 8),
-            Text(
-              '$currency ${formatAmount(udhaar.amount)}',
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: color,
-                fontWeight: FontWeight.bold,
-              ),
+
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '$currency ${formatAmount(remainingAmount)}',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Remaining',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

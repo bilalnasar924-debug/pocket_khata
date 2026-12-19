@@ -1,5 +1,3 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:pocket_khata/models/repayment_model.dart';
 import 'package:pocket_khata/models/udhaar_model.dart';
@@ -13,14 +11,10 @@ import 'package:provider/provider.dart';
 class UdhaarDetailsScreen extends StatefulWidget {
   final UdhaarModel udhaar;
 
-  const UdhaarDetailsScreen({
-    super.key,
-    required this.udhaar,
-  });
+  const UdhaarDetailsScreen({super.key, required this.udhaar});
 
   @override
-  State<UdhaarDetailsScreen> createState() =>
-      _UdhaarDetailsScreenState();
+  State<UdhaarDetailsScreen> createState() => _UdhaarDetailsScreenState();
 }
 
 class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
@@ -31,9 +25,9 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
-      context
-          .read<RepaymentProvider>()
-          .fetchRepaymentDetails(widget.udhaar.id!);
+      context.read<RepaymentProvider>().fetchRepaymentDetails(
+        widget.udhaar.id!,
+      );
     });
   }
 
@@ -53,6 +47,9 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
   }
 
   Future<void> _addRepayment(int remainingAmount) async {
+    final dashboardProvider = context.read<DashboardProvider>();
+    final udhaarProvider = context.read<UdhaarProvider>();
+
     final result = await showDialog<bool>(
       context: context,
       builder: (_) => _AddRepaymentDialog(
@@ -61,10 +58,13 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
       ),
     );
 
-    if (result == true && mounted) {
-      await context.read<DashboardProvider>().loadDashboard();
-      await context.read<UdhaarProvider>().loadUdhaar();
-    }
+    if (!mounted || result != true) return;
+
+    await dashboardProvider.loadDashboard();
+
+    if (!mounted) return;
+
+    await udhaarProvider.loadUdhaar();
   }
 
   @override
@@ -79,43 +79,47 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-  title: const Text('Udhaar Details'),
-  actions: [
-    IconButton(
-      tooltip: 'Edit Udhaar',
-      icon: const Icon(Icons.edit_outlined),
-      onPressed: () async {
-        final result = await Navigator.push<bool>(
-          context,
-          MaterialPageRoute(
-            builder: (_) => AddUdhaarScreen(
-              udhaar: widget.udhaar,
-              totalRepaid: context
-                  .read<RepaymentProvider>()
-                  .totalRepaid,
-            ),
+        title: const Text('Udhaar Details'),
+        actions: [
+          IconButton(
+            tooltip: 'Edit Udhaar',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () async {
+              final repaymentProvider = context.read<RepaymentProvider>();
+              final udhaarProvider = context.read<UdhaarProvider>();
+              final dashboardProvider = context.read<DashboardProvider>();
+
+              final totalRepaid = repaymentProvider.totalRepaid;
+
+              final result = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AddUdhaarScreen(
+                    udhaar: widget.udhaar,
+                    totalRepaid: totalRepaid,
+                  ),
+                ),
+              );
+
+              if (!mounted || result != true) return;
+
+              await repaymentProvider.fetchRepaymentDetails(widget.udhaar.id!);
+
+              if (!mounted) return;
+
+              await udhaarProvider.loadUdhaar();
+
+              if (!mounted) return;
+
+              await dashboardProvider.loadDashboard();
+            },
           ),
-        );
-
-        if (result == true && mounted) {
-          await context
-              .read<RepaymentProvider>()
-              .fetchRepaymentDetails(widget.udhaar.id!);
-
-          await context.read<UdhaarProvider>().loadUdhaar();
-
-          await context.read<DashboardProvider>().loadDashboard();
-        }
-      },
-    ),
-  ],
-),
+        ],
+      ),
       body: Consumer<RepaymentProvider>(
         builder: (context, provider, child) {
           if (provider.isLoading && provider.repayments.isEmpty) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (provider.errorMessage != null &&
@@ -129,16 +133,11 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
                   children: [
                     const Icon(Icons.error_outline, size: 48),
                     const SizedBox(height: 12),
-                    Text(
-                      provider.errorMessage!,
-                      textAlign: TextAlign.center,
-                    ),
+                    Text(provider.errorMessage!, textAlign: TextAlign.center),
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: () {
-                        provider.fetchRepaymentDetails(
-                          widget.udhaar.id!,
-                        );
+                        provider.fetchRepaymentDetails(widget.udhaar.id!);
                       },
                       child: const Text('Retry'),
                     ),
@@ -162,9 +161,7 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
 
           return RefreshIndicator(
             onRefresh: () async {
-              await provider.fetchRepaymentDetails(
-                widget.udhaar.id!,
-              );
+              await provider.fetchRepaymentDetails(widget.udhaar.id!);
             },
             child: ListView(
               padding: const EdgeInsets.all(16),
@@ -177,12 +174,9 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
                       children: [
                         CircleAvatar(
                           radius: 30,
-                          backgroundColor:
-                              typeColor.withValues(alpha: 0.12),
+                          backgroundColor: typeColor.withValues(alpha: 0.12),
                           child: Icon(
-                            isLent
-                                ? Icons.arrow_upward
-                                : Icons.arrow_downward,
+                            isLent ? Icons.arrow_upward : Icons.arrow_downward,
                             size: 30,
                             color: typeColor,
                           ),
@@ -222,13 +216,9 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
                                 ? Icons.check_circle
                                 : Icons.pending_actions,
                             size: 18,
-                            color: isSettled
-                                ? Colors.green
-                                : Colors.orange,
+                            color: isSettled ? Colors.green : Colors.orange,
                           ),
-                          label: Text(
-                            isSettled ? 'Settled' : 'Outstanding',
-                          ),
+                          label: Text(isSettled ? 'Settled' : 'Outstanding'),
                         ),
                       ],
                     ),
@@ -253,9 +243,7 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
                           '$currency ${_formatAmount(remainingAmount)}',
                           style: theme.textTheme.headlineMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: isSettled
-                                ? Colors.green
-                                : colors.primary,
+                            color: isSettled ? Colors.green : colors.primary,
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -264,8 +252,7 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 10,
-                            backgroundColor:
-                                colors.surfaceContainerHighest,
+                            backgroundColor: colors.surfaceContainerHighest,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -327,15 +314,10 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
                     ),
                     child: const Row(
                       children: [
-                        Icon(
-                          Icons.check_circle,
-                          color: Colors.green,
-                        ),
+                        Icon(Icons.check_circle, color: Colors.green),
                         SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            'This Udhaar has been fully settled.',
-                          ),
+                          child: Text('This Udhaar has been fully settled.'),
                         ),
                       ],
                     ),
@@ -358,10 +340,7 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
                     child: Center(
                       child: Column(
                         children: [
-                          Icon(
-                            Icons.receipt_long_outlined,
-                            size: 48,
-                          ),
+                          Icon(Icons.receipt_long_outlined, size: 48),
                           SizedBox(height: 12),
                           Text('No repayments yet'),
                         ],
@@ -374,10 +353,7 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         leading: const CircleAvatar(
-                          child: Icon(
-                            Icons.check,
-                            color: Colors.green,
-                          ),
+                          child: Icon(Icons.check, color: Colors.green),
                         ),
                         title: Text(
                           '$currency ${_formatAmount(repayment.amount)}',
@@ -386,9 +362,7 @@ class _UdhaarDetailsScreenState extends State<UdhaarDetailsScreen> {
                             color: Colors.green,
                           ),
                         ),
-                        subtitle: Text(
-                          _formatDate(repayment.date),
-                        ),
+                        subtitle: Text(_formatDate(repayment.date)),
                         trailing: const Text(
                           'Paid',
                           style: TextStyle(
@@ -433,10 +407,8 @@ class _AmountCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               '$currency ${(amount / 100).toStringAsFixed(2)}',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(color: color, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -455,8 +427,7 @@ class _AddRepaymentDialog extends StatefulWidget {
   });
 
   @override
-  State<_AddRepaymentDialog> createState() =>
-      _AddRepaymentDialogState();
+  State<_AddRepaymentDialog> createState() => _AddRepaymentDialogState();
 }
 
 class _AddRepaymentDialogState extends State<_AddRepaymentDialog> {
@@ -476,9 +447,7 @@ class _AddRepaymentDialogState extends State<_AddRepaymentDialog> {
   int _convertToPaisa(String value) {
     final parts = value.trim().split('.');
     final rupees = parts[0].isEmpty ? 0 : int.parse(parts[0]);
-    final paisa = parts.length > 1
-        ? int.parse(parts[1].padRight(2, '0'))
-        : 0;
+    final paisa = parts.length > 1 ? int.parse(parts[1].padRight(2, '0')) : 0;
 
     return rupees * 100 + paisa;
   }
@@ -494,6 +463,7 @@ class _AddRepaymentDialogState extends State<_AddRepaymentDialog> {
     if (!_formKey.currentState!.validate()) return;
 
     final amount = _convertToPaisa(_amountController.text);
+    final repaymentProvider = context.read<RepaymentProvider>();
 
     setState(() {
       _isSaving = true;
@@ -509,7 +479,7 @@ class _AddRepaymentDialogState extends State<_AddRepaymentDialog> {
             : _descriptionController.text.trim(),
       );
 
-      await context.read<RepaymentProvider>().addRepayment(repayment);
+      await repaymentProvider.addRepayment(repayment);
 
       if (!mounted) return;
 
@@ -571,9 +541,7 @@ class _AddRepaymentDialogState extends State<_AddRepaymentDialog> {
 
                   final parsed = double.tryParse(value.trim());
 
-                  if (parsed == null ||
-                      !parsed.isFinite ||
-                      parsed <= 0) {
+                  if (parsed == null || !parsed.isFinite || parsed <= 0) {
                     return 'Enter a valid amount';
                   }
 
@@ -606,9 +574,7 @@ class _AddRepaymentDialogState extends State<_AddRepaymentDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _isSaving
-              ? null
-              : () => Navigator.pop(context, false),
+          onPressed: _isSaving ? null : () => Navigator.pop(context, false),
           child: const Text('Cancel'),
         ),
         FilledButton(

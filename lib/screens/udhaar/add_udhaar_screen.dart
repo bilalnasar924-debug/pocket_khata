@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:pocket_khata/models/udhaar_model.dart';
 import 'package:pocket_khata/providers/udhaar_provider.dart';
@@ -10,11 +9,7 @@ class AddUdhaarScreen extends StatefulWidget {
   final UdhaarModel? udhaar;
   final int totalRepaid;
 
-  const AddUdhaarScreen({
-    super.key,
-    this.udhaar,
-    this.totalRepaid = 0,
-  });
+  const AddUdhaarScreen({super.key, this.udhaar, this.totalRepaid = 0});
 
   @override
   State<AddUdhaarScreen> createState() => _AddUdhaarScreenState();
@@ -40,8 +35,7 @@ class _AddUdhaarScreenState extends State<AddUdhaarScreen> {
 
     if (existing != null) {
       _personController.text = existing.personName;
-      _amountController.text =
-          (existing.amount / 100).toStringAsFixed(2);
+      _amountController.text = (existing.amount / 100).toStringAsFixed(2);
       _descriptionController.text = existing.description ?? '';
       _type = existing.type;
 
@@ -60,9 +54,7 @@ class _AddUdhaarScreenState extends State<AddUdhaarScreen> {
   int _convertToPaisa(String value) {
     final parts = value.trim().split('.');
     final rupees = parts[0].isEmpty ? 0 : int.parse(parts[0]);
-    final paisa = parts.length > 1
-        ? int.parse(parts[1].padRight(2, '0'))
-        : 0;
+    final paisa = parts.length > 1 ? int.parse(parts[1].padRight(2, '0')) : 0;
 
     return rupees * 100 + paisa;
   }
@@ -160,9 +152,7 @@ class _AddUdhaarScreenState extends State<AddUdhaarScreen> {
     final currency = settings?.currency ?? 'PKR';
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Udhaar' : 'Add Udhaar'),
-      ),
+      appBar: AppBar(title: Text(_isEditing ? 'Edit Udhaar' : 'Add Udhaar')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -248,9 +238,7 @@ class _AddUdhaarScreenState extends State<AddUdhaarScreen> {
 
                   final parsed = double.tryParse(value.trim());
 
-                  if (parsed == null ||
-                      !parsed.isFinite ||
-                      parsed <= 0) {
+                  if (parsed == null || !parsed.isFinite || parsed <= 0) {
                     return 'Enter a valid amount greater than zero';
                   }
 
@@ -261,8 +249,7 @@ class _AddUdhaarScreenState extends State<AddUdhaarScreen> {
 
                   final amountInPaisa = (parsed * 100).round();
 
-                  if (_isEditing &&
-                      amountInPaisa < widget.totalRepaid) {
+                  if (_isEditing && amountInPaisa < widget.totalRepaid) {
                     return 'Amount cannot be less than the amount already repaid';
                   }
 
@@ -311,17 +298,15 @@ class _AddUdhaarScreenState extends State<AddUdhaarScreen> {
                       ? const SizedBox(
                           height: 18,
                           width: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.save),
                   label: Text(
                     _isSaving
                         ? 'Saving...'
                         : _isEditing
-                            ? 'Update Udhaar'
-                            : 'Save Udhaar',
+                        ? 'Update Udhaar'
+                        : 'Save Udhaar',
                   ),
                 ),
               ),

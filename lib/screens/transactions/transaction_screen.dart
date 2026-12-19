@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:pocket_khata/core/constants/app_color.dart';
 import 'package:pocket_khata/models/transaction_model.dart';
@@ -12,8 +11,7 @@ class TransactionsScreen extends StatefulWidget {
   const TransactionsScreen({super.key});
 
   @override
-  State<TransactionsScreen> createState() =>
-      _TransactionsScreenState();
+  State<TransactionsScreen> createState() => _TransactionsScreenState();
 }
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
@@ -38,38 +36,24 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
     if (date == null) return false;
 
-    final transactionDay = DateTime(
-      date.year,
-      date.month,
-      date.day,
-    );
+    final transactionDay = DateTime(date.year, date.month, date.day);
 
     final now = DateTime.now();
 
-    final today = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    );
+    final today = DateTime(now.year, now.month, now.day);
 
     switch (_selectedDateFilter) {
       case 'today':
         return transactionDay == today;
 
       case 'week':
-        final startOfWeek = today.subtract(
-          Duration(days: today.weekday - 1),
-        );
+        final startOfWeek = today.subtract(Duration(days: today.weekday - 1));
 
         return !transactionDay.isBefore(startOfWeek) &&
             !transactionDay.isAfter(today);
 
       case 'month':
-        final startOfMonth = DateTime(
-          now.year,
-          now.month,
-          1,
-        );
+        final startOfMonth = DateTime(now.year, now.month, 1);
 
         return !transactionDay.isBefore(startOfMonth) &&
             !transactionDay.isAfter(today);
@@ -98,16 +82,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   // Search by category, description, amount, or transaction type.
-  bool _matchesSearch(
-    TransactionModel transaction,
-    String categoryName,
-  ) {
+  bool _matchesSearch(TransactionModel transaction, String categoryName) {
     final query = _searchQuery.trim().toLowerCase();
 
     if (query.isEmpty) return true;
 
-    final description =
-        (transaction.description ?? '').toLowerCase();
+    final description = (transaction.description ?? '').toLowerCase();
 
     final category = categoryName.toLowerCase();
 
@@ -116,8 +96,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     final amount = (transaction.amount / 100).toStringAsFixed(2);
 
     // Also allow searches such as 300 instead of 300.00.
-    final amountWithoutDecimals =
-        (transaction.amount / 100).toStringAsFixed(0);
+    final amountWithoutDecimals = (transaction.amount / 100).toStringAsFixed(0);
 
     final date = transaction.date.toLowerCase();
 
@@ -152,6 +131,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   // Delete transaction with confirmation.
   Future<void> _deleteTransaction(int id) async {
+    final transactionProvider = context.read<TransactionProvider>();
+    final dashboardProvider = context.read<DashboardProvider>();
+
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -171,10 +153,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             onPressed: () {
               Navigator.pop(dialogContext, true);
             },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Colors.red),
-            ),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -183,11 +162,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     if (shouldDelete != true || !mounted) return;
 
     try {
-      await context.read<TransactionProvider>().deleteTransaction(id);
+      await transactionProvider.deleteTransaction(id);
 
       if (!mounted) return;
 
-      await context.read<DashboardProvider>().loadDashboard();
+      await dashboardProvider.loadDashboard();
 
       if (!mounted) return;
 
@@ -210,37 +189,43 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   // Edit transaction.
-  Future<void> _editTransaction(
-    TransactionModel transaction,
-  ) async {
+  Future<void> _editTransaction(TransactionModel transaction) async {
+    final transactionProvider = context.read<TransactionProvider>();
+    final dashboardProvider = context.read<DashboardProvider>();
+
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => AddTransactionScreen(
-          transaction: transaction,
-        ),
+        builder: (_) => AddTransactionScreen(transaction: transaction),
       ),
     );
 
-    if (result == true && mounted) {
-      await context.read<TransactionProvider>().loadTransactions();
-      await context.read<DashboardProvider>().loadDashboard();
-    }
+    if (!mounted || result != true) return;
+
+    await transactionProvider.loadTransactions();
+
+    if (!mounted) return;
+
+    await dashboardProvider.loadDashboard();
   }
 
   // Add transaction.
   Future<void> _addTransaction() async {
+    final transactionProvider = context.read<TransactionProvider>();
+    final dashboardProvider = context.read<DashboardProvider>();
+
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AddTransactionScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const AddTransactionScreen()),
     );
 
-    if (result == true && mounted) {
-      await context.read<TransactionProvider>().loadTransactions();
-      await context.read<DashboardProvider>().loadDashboard();
-    }
+    if (!mounted || result != true) return;
+
+    await transactionProvider.loadTransactions();
+
+    if (!mounted) return;
+
+    await dashboardProvider.loadDashboard();
   }
 
   @override
@@ -259,18 +244,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           .where((item) => item.id == transaction.categoryId)
           .firstOrNull;
 
-      final categoryName =
-          category?.name ?? (isIncome ? 'Income' : 'Expense');
+      final categoryName = category?.name ?? (isIncome ? 'Income' : 'Expense');
 
-      final matchesType = _selectedFilter == 'all' ||
-          transaction.type == _selectedFilter;
+      final matchesType =
+          _selectedFilter == 'all' || transaction.type == _selectedFilter;
 
       final matchesDate = _matchesDateFilter(transaction.date);
 
-      final matchesSearch = _matchesSearch(
-        transaction,
-        categoryName,
-      );
+      final matchesSearch = _matchesSearch(transaction, categoryName);
 
       return matchesType && matchesDate && matchesSearch;
     }).toList();
@@ -318,15 +299,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: AppColors.border,
-                  ),
+                  borderSide: BorderSide(color: AppColors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: AppColors.primary,
-                  ),
+                  borderSide: const BorderSide(color: AppColors.primary),
                 ),
               ),
             ),
@@ -362,10 +339,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
                     label: const Text('Custom Range'),
-                    avatar: const Icon(
-                      Icons.calendar_month_outlined,
-                      size: 17,
-                    ),
+                    avatar: const Icon(Icons.calendar_month_outlined, size: 17),
                     selected: _selectedDateFilter == 'custom',
                     onSelected: (_) {
                       _selectCustomDateRange();
@@ -384,8 +358,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ),
 
           // Selected custom date range.
-          if (_selectedDateFilter == 'custom' &&
-              _customDateRange != null)
+          if (_selectedDateFilter == 'custom' && _customDateRange != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(
@@ -439,155 +412,138 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           // Transaction list.
           Expanded(
             child: provider.isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(),
-                  )
+                ? const Center(child: CircularProgressIndicator())
                 : provider.errorMessage != null
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(provider.errorMessage!),
-                            const SizedBox(height: 12),
-                            ElevatedButton(
-                              onPressed: () {
-                                provider.loadTransactions();
-                              },
-                              child: const Text('Retry'),
-                            ),
-                          ],
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(provider.errorMessage!),
+                        const SizedBox(height: 12),
+                        ElevatedButton(
+                          onPressed: () {
+                            provider.loadTransactions();
+                          },
+                          child: const Text('Retry'),
                         ),
-                      )
-                    : filteredTransactions.isEmpty
-                        ? _buildEmptyState()
-                        : ListView.separated(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: filteredTransactions.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, index) {
-                              final transaction =
-                                  filteredTransactions[index];
+                      ],
+                    ),
+                  )
+                : filteredTransactions.isEmpty
+                ? _buildEmptyState()
+                : ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: filteredTransactions.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final transaction = filteredTransactions[index];
 
-                              final isIncome =
-                                  transaction.type == 'income';
+                      final isIncome = transaction.type == 'income';
 
-                              final category = categories
-                                  .where(
-                                    (item) =>
-                                        item.id == transaction.categoryId,
-                                  )
-                                  .firstOrNull;
+                      final category = categories
+                          .where((item) => item.id == transaction.categoryId)
+                          .firstOrNull;
 
-                              final categoryName = category?.name ??
-                                  (isIncome ? 'Income' : 'Expense');
+                      final categoryName =
+                          category?.name ?? (isIncome ? 'Income' : 'Expense');
 
-                              return Card(
-                                child: ListTile(
-                                  onTap: () {
-                                    _editTransaction(transaction);
-                                  },
+                      return Card(
+                        child: ListTile(
+                          onTap: () {
+                            _editTransaction(transaction);
+                          },
 
-                                  leading: CircleAvatar(
-                                    backgroundColor: isIncome
-                                        ? AppColors.incomeLight
-                                        : AppColors.expenseLight,
-                                    child: Icon(
-                                      isIncome
-                                          ? Icons.arrow_downward
-                                          : Icons.arrow_upward,
-                                      color: isIncome
-                                          ? AppColors.income
-                                          : AppColors.expense,
-                                    ),
-                                  ),
-
-                                  title: Text(
-                                    categoryName,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-
-                                  subtitle: Text(
-                                    transaction.description?.isNotEmpty ==
-                                            true
-                                        ? '${transaction.description}\n'
-                                            '${transaction.date}'
-                                        : transaction.date,
-                                  ),
-
-                                  isThreeLine:
-                                      transaction.description?.isNotEmpty ==
-                                          true,
-
-                                  trailing: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        '${isIncome ? '+' : '-'}'
-                                        '${(transaction.amount / 100).toStringAsFixed(2)}',
-                                        style: TextStyle(
-                                          color: isIncome
-                                              ? AppColors.income
-                                              : AppColors.expense,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-
-                                      PopupMenuButton<String>(
-                                        onSelected: (value) {
-                                          if (value == 'edit') {
-                                            _editTransaction(transaction);
-                                          } else if (value == 'delete') {
-                                            final id = transaction.id;
-
-                                            if (id != null) {
-                                              _deleteTransaction(id);
-                                            }
-                                          }
-                                        },
-                                        itemBuilder: (context) => [
-                                          const PopupMenuItem(
-                                            value: 'edit',
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.edit_outlined,
-                                                  size: 20,
-                                                ),
-                                                SizedBox(width: 10),
-                                                Text('Edit'),
-                                              ],
-                                            ),
-                                          ),
-                                          const PopupMenuItem(
-                                            value: 'delete',
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.delete_outline,
-                                                  color: Colors.red,
-                                                  size: 20,
-                                                ),
-                                                SizedBox(width: 10),
-                                                Text(
-                                                  'Delete',
-                                                  style: TextStyle(
-                                                    color: Colors.red,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
+                          leading: CircleAvatar(
+                            backgroundColor: isIncome
+                                ? AppColors.incomeLight
+                                : AppColors.expenseLight,
+                            child: Icon(
+                              isIncome
+                                  ? Icons.arrow_downward
+                                  : Icons.arrow_upward,
+                              color: isIncome
+                                  ? AppColors.income
+                                  : AppColors.expense,
+                            ),
                           ),
+
+                          title: Text(
+                            categoryName,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+
+                          subtitle: Text(
+                            transaction.description?.isNotEmpty == true
+                                ? '${transaction.description}\n'
+                                      '${transaction.date}'
+                                : transaction.date,
+                          ),
+
+                          isThreeLine:
+                              transaction.description?.isNotEmpty == true,
+
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${isIncome ? '+' : '-'}'
+                                '${(transaction.amount / 100).toStringAsFixed(2)}',
+                                style: TextStyle(
+                                  color: isIncome
+                                      ? AppColors.income
+                                      : AppColors.expense,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+
+                              PopupMenuButton<String>(
+                                onSelected: (value) {
+                                  if (value == 'edit') {
+                                    _editTransaction(transaction);
+                                  } else if (value == 'delete') {
+                                    final id = transaction.id;
+
+                                    if (id != null) {
+                                      _deleteTransaction(id);
+                                    }
+                                  }
+                                },
+                                itemBuilder: (context) => [
+                                  const PopupMenuItem(
+                                    value: 'edit',
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.edit_outlined, size: 20),
+                                        SizedBox(width: 10),
+                                        Text('Edit'),
+                                      ],
+                                    ),
+                                  ),
+                                  const PopupMenuItem(
+                                    value: 'delete',
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.delete_outline,
+                                          color: Colors.red,
+                                          size: 20,
+                                        ),
+                                        SizedBox(width: 10),
+                                        Text(
+                                          'Delete',
+                                          style: TextStyle(color: Colors.red),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -615,19 +571,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           const SizedBox(height: 12),
           const Text(
             'No transactions found',
-            style: TextStyle(
-              fontSize: 16,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 16, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 6),
           const Text(
             'Try another search or change your filters.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 12),
           TextButton(
@@ -661,9 +611,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         },
         selectedColor: AppColors.primaryLight,
         labelStyle: TextStyle(
-          color: isSelected
-              ? AppColors.primary
-              : AppColors.textSecondary,
+          color: isSelected ? AppColors.primary : AppColors.textSecondary,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -687,9 +635,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         },
         selectedColor: AppColors.primaryLight,
         labelStyle: TextStyle(
-          color: isSelected
-              ? AppColors.primary
-              : AppColors.textSecondary,
+          color: isSelected ? AppColors.primary : AppColors.textSecondary,
           fontWeight: FontWeight.w600,
         ),
       ),

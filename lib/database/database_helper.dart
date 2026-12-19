@@ -1,4 +1,3 @@
-
 import 'package:pocket_khata/models/category_model.dart';
 import 'package:pocket_khata/models/dashboard_model.dart';
 import 'package:pocket_khata/models/repayment_model.dart';
@@ -90,11 +89,11 @@ class DatabaseHelper {
       // Runs when upgrading an existing database.
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
-          final count = Sqflite.firstIntValue(
-            await db.rawQuery(
-              'SELECT COUNT(*) FROM categories',
-            ),
-          ) ?? 0;
+          final count =
+              Sqflite.firstIntValue(
+                await db.rawQuery('SELECT COUNT(*) FROM categories'),
+              ) ??
+              0;
 
           if (count == 0) {
             await insertDefaultCategories(db);
@@ -141,9 +140,7 @@ class DatabaseHelper {
 
     final result = await db.query(
       'categories',
-      where: type != null
-          ? 'type = ? AND is_deleted = 0'
-          : 'is_deleted = 0',
+      where: type != null ? 'type = ? AND is_deleted = 0' : 'is_deleted = 0',
       whereArgs: type != null ? [type] : null,
     );
 
@@ -205,9 +202,7 @@ class DatabaseHelper {
 
     final result = await db.query(
       'transactions',
-      where: conditions.isNotEmpty
-          ? conditions.join(' AND ')
-          : null,
+      where: conditions.isNotEmpty ? conditions.join(' AND ') : null,
       whereArgs: values.isNotEmpty ? values : null,
     );
 
@@ -228,11 +223,7 @@ class DatabaseHelper {
   Future<int> deleteTransaction(int id) async {
     final db = await database;
 
-    return await db.delete(
-      'transactions',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete('transactions', where: 'id = ?', whereArgs: [id]);
   }
 
   // UDHAAR METHODS
@@ -268,17 +259,38 @@ class DatabaseHelper {
   Future<UdhaarModel?> getUdhaarById(int id) async {
     final db = await database;
 
-    final result = await db.query(
-      'udhaar',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    final result = await db.query('udhaar', where: 'id = ?', whereArgs: [id]);
 
     if (result.isEmpty) {
       return null;
     }
 
     return UdhaarModel.fromMap(result.first);
+  }
+
+  // GET ALL UDHAAR REMAINING BALANCES
+  Future<Map<int, int>> getAllUdhaarRemainingAmounts() async {
+    final db = await database;
+
+    final result = await db.rawQuery('''
+    SELECT
+      u.id,
+      u.amount - COALESCE(SUM(r.amount), 0) AS remaining
+    FROM udhaar u
+    LEFT JOIN repayments r ON u.id = r.udhaar_id
+    GROUP BY u.id, u.amount
+  ''');
+
+    final Map<int, int> balances = {};
+
+    for (final row in result) {
+      final id = (row['id'] as num).toInt();
+      final remaining = (row['remaining'] as num).toInt();
+
+      balances[id] = remaining < 0 ? 0 : remaining;
+    }
+
+    return balances;
   }
 
   // REPAYMENT METHODS
@@ -288,9 +300,7 @@ class DatabaseHelper {
     return await db.insert('repayments', repayment.toMap());
   }
 
-  Future<List<RepaymentModel>> getRepaymentsByUdhaarId(
-    int udhaarId,
-  ) async {
+  Future<List<RepaymentModel>> getRepaymentsByUdhaarId(int udhaarId) async {
     final db = await database;
 
     final result = await db.query(
@@ -329,10 +339,7 @@ class DatabaseHelper {
     return udhaar.amount - totalRepayments;
   }
 
-  Future<bool> canAddRepayment(
-    int udhaarId,
-    int repaymentAmount,
-  ) async {
+  Future<bool> canAddRepayment(int udhaarId, int repaymentAmount) async {
     if (repaymentAmount <= 0) {
       return false;
     }
@@ -347,9 +354,7 @@ class DatabaseHelper {
 
     await db.transaction((txn) async {
       if (repayment.amount <= 0) {
-        throw Exception(
-          'Repayment amount must be greater than zero',
-        );
+        throw Exception('Repayment amount must be greater than zero');
       }
 
       final udhaarResult = await txn.query(
@@ -377,22 +382,17 @@ class DatabaseHelper {
         [repayment.udhaarId],
       );
 
-      final int totalRepayments =
-          repaymentResult.first['total'] as int;
+      final int totalRepayments = repaymentResult.first['total'] as int;
 
-      final int remainingUdhaar =
-          udhaar.amount - totalRepayments;
+      final int remainingUdhaar = udhaar.amount - totalRepayments;
 
       if (repayment.amount > remainingUdhaar) {
-        throw Exception(
-          'Repayment amount exceeds remaining Udhaar amount',
-        );
+        throw Exception('Repayment amount exceeds remaining Udhaar amount');
       }
 
       await txn.insert('repayments', repayment.toMap());
 
-      final int updatedRemaining =
-          remainingUdhaar - repayment.amount;
+      final int updatedRemaining = remainingUdhaar - repayment.amount;
 
       if (updatedRemaining == 0) {
         await txn.update(
@@ -405,16 +405,85 @@ class DatabaseHelper {
     });
   }
 
+  // MONTHLY REPORT METHODS
+
+  Future<Map<String, dynamic>> getMonthlyReport(DateTime month) async {
+    final db = await database;
+
+    final startDate = DateTime(month.year, month.month, 1);
+    final endDate = DateTime(month.year, month.month + 1, 1);
+
+    String formatDate(DateTime date) {
+      return '${date.year}-'
+          '${date.month.toString().padLeft(2, '0')}-'
+          '${date.day.toString().padLeft(2, '0')}';
+    }
+
+    final start = formatDate(startDate);
+    final end = formatDate(endDate);
+
+    // Income and expense totals for the selected month.
+    final totalsResult = await db.rawQuery(
+      '''
+      SELECT type, COALESCE(SUM(amount), 0) AS total
+      FROM transactions
+      WHERE date >= ? AND date < ?
+      GROUP BY type
+      ''',
+      [start, end],
+    );
+
+    int totalIncome = 0;
+    int totalExpenses = 0;
+
+    for (final row in totalsResult) {
+      final total = (row['total'] as num).toInt();
+
+      if (row['type'] == 'income') {
+        totalIncome = total;
+      } else if (row['type'] == 'expense') {
+        totalExpenses = total;
+      }
+    }
+
+    // Expense totals grouped by category.
+    final categoryResult = await db.rawQuery(
+      '''
+      SELECT
+        COALESCE(c.name, 'Deleted category') AS category_name,
+        COALESCE(SUM(t.amount), 0) AS total
+      FROM transactions t
+      LEFT JOIN categories c ON c.id = t.category_id
+      WHERE t.type = 'expense'
+        AND t.date >= ?
+        AND t.date < ?
+      GROUP BY t.category_id, c.name
+      ORDER BY total DESC
+      ''',
+      [start, end],
+    );
+
+    final expenseCategories = categoryResult.map((row) {
+      return {
+        'category': row['category_name'] as String,
+        'amount': (row['total'] as num).toInt(),
+      };
+    }).toList();
+
+    return {
+      'income': totalIncome,
+      'expenses': totalExpenses,
+      'savings': totalIncome - totalExpenses,
+      'expenseCategories': expenseCategories,
+    };
+  }
+
   // SETTINGS METHODS
 
   Future<SettingsModel> getSettings() async {
     final db = await database;
 
-    final result = await db.query(
-      'settings',
-      where: 'id = ?',
-      whereArgs: [1],
-    );
+    final result = await db.query('settings', where: 'id = ?', whereArgs: [1]);
 
     if (result.isNotEmpty) {
       return SettingsModel.fromMap(result.first);
@@ -426,10 +495,7 @@ class DatabaseHelper {
       currency: 'PKR',
     );
 
-    await db.insert(
-      'settings',
-      {'id': 1, ...defaultSettings.toMap()},
-    );
+    await db.insert('settings', {'id': 1, ...defaultSettings.toMap()});
 
     return defaultSettings;
   }

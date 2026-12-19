@@ -1,5 +1,3 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:pocket_khata/providers/settings_provider.dart';
 import 'package:pocket_khata/providers/dashboard_provider.dart';
@@ -60,9 +58,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _saveOpeningBalance() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final rupees = double.parse(
-      _openingBalanceController.text.trim(),
-    );
+    final rupees = double.parse(_openingBalanceController.text.trim());
 
     final amountInPaisa = (rupees * 100).round();
 
@@ -71,9 +67,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
 
     try {
-      await context
-          .read<SettingsProvider>()
-          .updateOpeningBalance(amountInPaisa);
+      await context.read<SettingsProvider>().updateOpeningBalance(
+        amountInPaisa,
+      );
 
       if (!mounted) return;
 
@@ -201,29 +197,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
         if (settingsProvider.isLoading && settings == null) {
           return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
+            body: Center(child: CircularProgressIndicator()),
           );
         }
 
         if (settings == null) {
           return Scaffold(
-            appBar: AppBar(
-              title: const Text('Settings'),
-            ),
+            appBar: AppBar(title: const Text('Settings')),
             body: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.error_outline,
-                    size: 48,
-                  ),
+                  const Icon(Icons.error_outline, size: 48),
                   const SizedBox(height: 12),
                   Text(
-                    settingsProvider.errorMessage ??
-                        'Unable to load settings',
+                    settingsProvider.errorMessage ?? 'Unable to load settings',
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
@@ -239,10 +227,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
 
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Settings'),
-            centerTitle: false,
-          ),
+          appBar: AppBar(title: const Text('Settings'), centerTitle: false),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -325,9 +310,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton.icon(
-                              onPressed: _isSaving
-                                  ? null
-                                  : _saveOpeningBalance,
+                              onPressed: _isSaving ? null : _saveOpeningBalance,
                               icon: _isSaving
                                   ? const SizedBox(
                                       width: 18,
@@ -389,7 +372,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         const SizedBox(height: 16),
                         DropdownButtonFormField<String>(
-                          value: settings.currency,
+                          initialValue: settings.currency,
                           isExpanded: true,
                           decoration: const InputDecoration(
                             border: OutlineInputBorder(),
@@ -402,8 +385,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             );
                           }).toList(),
                           onChanged: (value) {
-                            if (value != null &&
-                                value != settings.currency) {
+                            if (value != null && value != settings.currency) {
                               _changeCurrency(value);
                             }
                           },
@@ -426,10 +408,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 Card(
                   child: ListTile(
-                    leading: Icon(
-                      Icons.account_balance,
-                      color: colors.primary,
-                    ),
+                    leading: Icon(Icons.account_balance, color: colors.primary),
                     title: const Text('PocketKhata'),
                     subtitle: const Text(
                       'Your personal offline expense manager',
@@ -442,10 +421,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // Reset
                 Card(
                   child: ListTile(
-                    leading: const Icon(
-                      Icons.restart_alt,
-                      color: Colors.red,
-                    ),
+                    leading: const Icon(Icons.restart_alt, color: Colors.red),
                     title: const Text('Reset Settings'),
                     subtitle: const Text(
                       'Restore opening balance and currency defaults',

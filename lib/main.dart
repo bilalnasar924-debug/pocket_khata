@@ -3,6 +3,7 @@ import 'package:pocket_khata/core/theme/app_theme.dart';
 import 'package:pocket_khata/providers/category_provider.dart';
 import 'package:pocket_khata/providers/dashboard_provider.dart';
 import 'package:pocket_khata/providers/repayment_provider.dart';
+import 'package:pocket_khata/providers/reports_provider.dart';
 import 'package:pocket_khata/providers/settings_provider.dart';
 import 'package:pocket_khata/providers/transaction_provider.dart';
 import 'package:pocket_khata/providers/udhaar_provider.dart';
@@ -15,8 +16,9 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(
-  create: (_) => DashboardProvider()..loadDashboard(),
-     ),
+          create: (_) => DashboardProvider()..loadDashboard(),
+        ),
+        ChangeNotifierProvider(create: (_) => ReportsProvider()..loadReport()),
         ChangeNotifierProvider(create: (_) => UdhaarProvider()..loadUdhaar()),
         ChangeNotifierProvider(create: (_) => RepaymentProvider()),
         ChangeNotifierProvider(
